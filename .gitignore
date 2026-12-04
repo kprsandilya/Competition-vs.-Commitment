@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+poster/poster.pptx
+poster/*.pdf
+poster/eq/*.png
+poster/eq/*.pdf
+poster/eq/*.aux
+poster/eq/*.log
+poster/eq/*.tex
+poster/eq/eqmeta.json
+poster/purdue_mark.png
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.pdf

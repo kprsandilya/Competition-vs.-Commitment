@@ -1,0 +1,332 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+<style>
+.ca-wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--cds-gap-xl); }
+.ca-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); margin: 0; }
+.ca-lede { font-size: var(--cds-font-size-heading); color: var(--color-fg); margin: var(--cds-gap-sm) 0 0; line-height: 1.4; }
+.ca-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--cds-gap-md); }
+.ca-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); }
+.ca-card .ca-big { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); font-variant-numeric: tabular-nums; display: block; margin: var(--cds-gap-xs) 0; }
+.ca-card .ca-label { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ca-sec h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0 0 var(--cds-gap-xs); }
+.ca-sec p { margin: 0 0 var(--cds-gap-sm); line-height: 1.5; max-width: 72ch; }
+.ca-chart { position: relative; min-height: 380px; width: 100%; }
+.ca-chart.ca-short { min-height: 300px; }
+.ca-chart svg { display: block; width: 100%; }
+.ca-chart .tick text { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ca-chart .domain, .ca-chart .tick line { stroke: var(--cds-chart-axis); }
+.ca-chart .ca-axlab { fill: var(--cds-text-secondary); font-size: var(--cds-font-size-caption); }
+.ca-tip { position: absolute; pointer-events: none; background: var(--cds-surface-popover); border: 1px solid var(--cds-border); box-shadow: var(--cds-shadow-popover); border-radius: var(--cds-radius); padding: var(--cds-pad-sm) var(--cds-pad-md); font-size: var(--cds-font-size-caption); font-variant-numeric: tabular-nums; white-space: nowrap; z-index: 2; }
+.ca-tip .ca-tip-h { font-weight: var(--cds-font-weight-medium); margin-bottom: 2px; }
+.ca-tip .ca-muted { color: var(--cds-text-secondary); }
+.ca-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-md); font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin-top: var(--cds-gap-sm); align-items: center; }
+.ca-key { display: inline-flex; align-items: center; gap: 6px; }
+.ca-sw { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--color-fg); }
+.ca-sw.ca-dash { border-top-style: dashed; border-top-width: 2px; }
+.ca-tablewrap { overflow-x: auto; }
+.ca-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: var(--cds-font-size-body); }
+.ca-table th, .ca-table td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--color-border-line); }
+.ca-table th:first-child, .ca-table td:first-child { text-align: left; }
+.ca-table th { font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.ca-note { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); }
+.ca-callout { border-left: 3px solid var(--color-border-line); padding-left: var(--cds-pad-md); }
+details.ca-details summary { cursor: pointer; font-weight: var(--cds-font-weight-medium); }
+details.ca-details p, details.ca-details li { line-height: 1.5; max-width: 72ch; }
+</style>
+
+<div class="ca-wrap">
+  <header id="top">
+    <h1 class="ca-title">How the gold curve holds up across p</h1>
+    <p class="ca-lede">As items lose value more slowly (p → 1), every share curve moves down onto one limit. That limit stays within <b data-draw="lede-err" data-source="fits" data-field="max_err" data-where="model=gold" class="dash-skeleton">—</b> of the gold curve 1 − e<sup>−2λ/3</sup> for λ between 0.25 and 5.9.</p>
+  </header>
+
+  <div class="ca-cards" id="cards">
+    <div class="ca-card" id="card-gap">
+      <span class="ca-label">Largest gap, limit vs. gold curve (λ 0.25–5.9)</span>
+      <span class="ca-big dash-skeleton" data-draw="card-err" data-source="fits" data-field="max_err" data-where="model=gold">—</span>
+      <span class="ca-label">share points, on a 0–1 scale</span>
+    </div>
+    <div class="ca-card" id="card-b">
+      <span class="ca-label">Best-fitting rate b in 1 − e<sup>−bλ</sup></span>
+      <span class="ca-big dash-skeleton" data-draw="card-b" data-source="fits" data-field="b" data-where="model=best_b">—</span>
+      <span class="ca-label">the gold curve uses b = 2/3 ≈ 0.667</span>
+    </div>
+    <div class="ca-card" id="card-99">
+      <span class="ca-label">Gap at p = 0.99, worst over λ 1–4</span>
+      <span class="ca-big dash-skeleton" data-draw="card-99" data-source="gaps" data-field="max_gap_1_4" data-where="p=0.99">—</span>
+      <span class="ca-label">the p used to build the poster's limits</span>
+    </div>
+  </div>
+
+  <section class="ca-sec" id="fig3">
+    <h2>Figure 3, redrawn with eleven values of p</h2>
+    <p>Each gray line is the share of commitment revenue over a long horizon for one value of p, darker as p gets closer to 1. The gold line is the conjectured curve, and the dashed line is the limit as p → 1, extrapolated from the five largest p. Point at the chart to read every curve at one λ.</p>
+    <div class="ca-chart" data-draw="fig3" data-source="curves limit"></div>
+    <div class="ca-legend" id="fig3-legend">
+      <span class="ca-key"><span class="ca-sw" data-draw="sw-gold"></span>Gold curve 1 − e<sup>−2λ/3</sup></span>
+      <span class="ca-key"><span class="ca-sw ca-dash"></span>Limit as p → 1</span>
+      <span class="ca-key"><span class="ca-sw" style="opacity:.2"></span>p = 0.68</span>
+      <span class="ca-key"><span class="ca-sw" style="opacity:.6"></span>p = 0.96</span>
+      <span class="ca-key"><span class="ca-sw"></span>p = 0.9998</span>
+      <span>Values of p: 0.68, 0.84, 0.92, 0.96, 0.98, 0.99, 0.995, 0.999, 0.9995, 0.9997, 0.9998</span>
+    </div>
+  </section>
+
+  <section class="ca-sec" id="what-it-shows">
+    <h2>What the redrawn figure shows</h2>
+    <p><b>Every curve lies above the limit, and they fall toward it in order.</b> At every λ, a smaller p gives a higher share. Faster depreciation makes waiting costly for bidders, which helps the seller. So the gold curve is roughly the worst case: a seller with items that keep their value well.</p>
+    <p><b>The approach is fast for large λ and slow for small λ.</b> At λ = 4, even p = 0.68 is within a few points of the gold curve. At λ = 0.5, p = 0.99 is still well above it. With few bidders per item, the seller is close to the one-bidder Coase problem, where the share depends strongly on p.</p>
+    <p><b>The curves start in different places.</b> Each curve's first point is one bidder (λ = 1 − p), and its value matches the one-bidder formula 2√(1−p)/(1+√(1−p)) exactly. That is a built-in check on the solver.</p>
+  </section>
+
+  <section class="ca-sec" id="convergence">
+    <h2>How fast each p closes the gap to the gold curve</h2>
+    <p>Both axes are logarithmic. Each step left halves or more the distance from p = 1. The gaps shrink in proportion to 1 − p, so a line of slope one, until they hit the floor set by the gold curve's own error (dotted line). Past p ≈ 0.999, the remaining gap is the formula's, not p's.</p>
+    <div class="ca-chart ca-short" data-draw="conv" data-source="gaps fits"></div>
+    <div class="ca-legend">
+      <span class="ca-key"><span class="ca-sw" data-draw="sw-c0"></span>Worst gap over λ 1–4</span>
+      <span class="ca-key"><span class="ca-sw" data-draw="sw-c1"></span>Gap at λ = 1</span>
+      <span class="ca-key"><span class="ca-sw" data-draw="sw-c2"></span>Gap at λ = 0.5</span>
+      <span class="ca-key"><span class="ca-sw ca-dash"></span>Gold curve's own error</span>
+    </div>
+  </section>
+
+  <section class="ca-sec" id="gap-table">
+    <h2>Share minus gold curve, for each p</h2>
+    <p>Positive means the seller keeps more than the gold curve predicts. Read across a row to see where in λ the formula is good for that p.</p>
+    <div class="ca-tablewrap">
+      <table class="ca-table" data-source="gaps" data-row-key="p">
+        <thead><tr><th data-field="p">p</th><th data-field="gap_05">λ = 0.5</th><th data-field="gap_1">λ = 1</th><th data-field="gap_2">λ = 2</th><th data-field="gap_4">λ = 4</th><th data-field="max_gap_1_4">Worst, λ 1–4</th></tr></thead>
+        <tbody data-draw="gap-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ca-sec" id="residual">
+    <h2>The limit itself, minus the gold curve</h2>
+    <p>This is the test of the conjecture's formula, with finite p removed. The gold curve is almost exact up to λ ≈ 2, then runs slightly high. The real limit loses revenue a little more slowly than a pure exponential. The shaded band below λ = 0.25 is where the extrapolation is unreliable, because the curves there are still far from their limit.</p>
+    <div class="ca-chart ca-short" data-draw="resid" data-source="limit"></div>
+  </section>
+
+  <section class="ca-sec" id="formulas">
+    <h2>Three formulas for the limit</h2>
+    <p>Fitted to the limit for λ from 0.25 to 5.9. Refitting b barely moves it from 2/3, so the poster's formula stands. Adding a small λ² term in the exponent captures the slower tail and cuts the worst error by about a factor of four.</p>
+    <div class="ca-tablewrap">
+      <table class="ca-table" data-source="fits" data-row-key="model">
+        <thead><tr><th data-field="formula">Formula</th><th data-field="b">b</th><th data-field="c">c</th><th data-field="max_err">Worst error</th></tr></thead>
+        <tbody data-draw="fit-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ca-sec" id="rule">
+    <h2>A rule of thumb for any p</h2>
+    <p>Near p = 1, the share at a given λ is the limit plus a(λ) × (1 − p). The slope a is large when bidders are scarce and nearly zero when they are plentiful. For example, at p = 0.98, multiply a by 0.02 to get roughly how far above the limit the share sits.</p>
+    <div class="ca-tablewrap">
+      <table class="ca-table" data-source="limit" data-row-key="lambda">
+        <thead><tr><th data-field="lambda">λ</th><th data-field="limit">Limit</th><th data-field="gold">Gold curve</th><th data-field="diff">Limit − gold</th><th data-field="slope_a">Slope a(λ)</th></tr></thead>
+        <tbody data-draw="rule-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="ca-sec" id="limits">
+    <h2>What this does and doesn't show</h2>
+    <p class="ca-callout"><b>p = 0.9999 is not included.</b> The solver ran there with 60,000 bidders and up to 600,000 steps, in two precisions. It gave different answers each way, all far off the trend from 0.9997 and 0.9998, so its rounding errors grow too large at that scale. Reaching p = 0.9999 would need the continuous-time version of the model, which is also the route to a proof.</p>
+    <p>All of this is for uniform valuations and an unlimited horizon. Beyond λ = 6 nothing was computed. The limit is an extrapolation, though two different extrapolation methods agree to within 0.002.</p>
+  </section>
+
+  <details class="ca-details" id="method">
+    <summary>How the numbers were computed</summary>
+    <ul>
+      <li>Shares come from the Proposition 5 dynamic program, rewritten to update all bidder counts at once. It reproduces the original solver exactly (for example 0.638 at 10 bidders, p = 0.9). The cutoff each step has a closed form, because the seller's objective has a single turning point.</li>
+      <li>The commitment benchmark uses the fact that, given K bidders above 1/2, the k-th highest has expected virtual value (K + 1 − k)/(K + 1). It matches a direct sum over order statistics to 12 digits at p = 0.9999.</li>
+      <li>Horizon: 20/(1 − p) steps, and 30/(1 − p) for p = 0.9998, where 20 was too short above λ ≈ 1.5. Longer horizons changed nothing at these settings.</li>
+      <li>Limit: at each λ, the share was fitted as limit + a(1 − p) + b(1 − p)² over p = 0.995, 0.999, 0.9995, 0.9997 and 0.9998. A two-point linear extrapolation agrees to within 0.002.</li>
+      <li>Each data file in Sources carries the code that built it.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.CA = {
+  f3: d3.format('.3f'), f4: d3.format('.4f'),
+  signed: (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + d3.format('.4f')(Math.abs(v)),
+  gold: (l) => 1 - Math.exp(-2 * l / 3),
+  pOpacity: (p) => { const t = (Math.log10(1 - 0.68) - Math.log10(1 - p)) / (Math.log10(1 - 0.68) - Math.log10(1 - 0.9998)); return 0.18 + 0.82 * Math.max(0, Math.min(1, t)); },
+  setSkel: (el, ok) => el.classList.toggle('dash-skeleton', !ok),
+};
+
+// one-number drawings
+function drawNumber(name, id, test, field, fmt) {
+  dash.draw(name, (el) => {
+    const r = dash.data(id);
+    el.classList.toggle('dash-skeleton', r.status === 'loading');
+    if (r.status !== 'ok') { el.textContent = '—'; return; }
+    const row = r.data.find(test);
+    el.textContent = row ? fmt(row[field]) : '—';
+  });
+}
+drawNumber('lede-err', 'fits', (r) => r.model === 'gold', 'max_err', (v) => CA.f4(v));
+drawNumber('card-err', 'fits', (r) => r.model === 'gold', 'max_err', (v) => CA.f4(v));
+drawNumber('card-b', 'fits', (r) => r.model === 'best_b', 'b', (v) => CA.f4(v));
+drawNumber('card-99', 'gaps', (r) => Math.abs(r.p - 0.99) < 1e-9, 'max_gap_1_4', (v) => CA.f4(v));
+
+dash.draw('sw-gold', (el) => { el.style.borderTopColor = dash.colors[0]; el.style.borderTopWidth = '4px'; });
+['sw-c0', 'sw-c1', 'sw-c2'].forEach((n, i) => dash.draw(n, (el) => { el.style.borderTopColor = dash.colors[i]; }));
+</script>
+
+<script>
+// Figure 3 redrawn
+dash.draw('fig3', (el) => {
+  const c = dash.data('curves'), L = dash.data('limit');
+  if (c.status !== 'ok' || L.status !== 'ok') {
+    el.textContent = c.status === 'error' || L.status === 'error' ? 'This chart could not load its data.' : '—';
+    return;
+  }
+  el.replaceChildren();
+  const W = el.clientWidth, H = Math.max(360, Math.min(520, W * 0.55));
+  const m = { t: 12, r: 16, b: 46, l: 56 };
+  const x = d3.scaleLinear([0, 6], [m.l, W - m.r]), y = d3.scaleLinear([0, 1], [H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Share of commitment revenue against bidders per effective time step, one line per value of p, with the gold curve and the extrapolated limit');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.min(6, W / 90))));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d3.format('.0%')));
+  svg.append('text').attr('class', 'ca-axlab').attr('x', (m.l + W - m.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text('Bidders per effective time step, λ = n(1 − p)');
+  svg.append('text').attr('class', 'ca-axlab').attr('transform', `translate(14,${(H - m.b + m.t) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Share of commitment revenue');
+  const byP = d3.groups(c.data, (r) => r.p).sort((a, b) => a[0] - b[0]);
+  const line = d3.line().x((d) => x(d.lambda)).y((d) => y(d.share));
+  byP.forEach(([p, rows]) => {
+    svg.append('path').attr('d', line(rows)).attr('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 1.6).attr('opacity', CA.pOpacity(p));
+  });
+  const goldPts = d3.range(0, 6.001, 0.05).map((l) => [x(l), y(CA.gold(l))]);
+  svg.append('path').attr('d', d3.line()(goldPts)).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 4).attr('opacity', 0.85);
+  const lim = L.data.filter((r) => r.lambda >= 0.25);
+  svg.append('path').attr('d', d3.line().x((d) => x(d.lambda)).y((d) => y(d.limit))(lim)).attr('fill', 'none').style('stroke', 'var(--color-fg)').attr('stroke-width', 1.5).attr('stroke-dasharray', '5 4');
+  // tooltip
+  const tip = d3.select(el).append('div').attr('class', 'ca-tip').style('display', 'none');
+  const guide = svg.append('line').attr('y1', m.t).attr('y2', H - m.b).style('stroke', 'var(--cds-chart-reference)').style('display', 'none');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev); const l = Math.max(0.05, Math.min(6, x.invert(px)));
+      guide.attr('x1', x(l)).attr('x2', x(l)).style('display', null);
+      tip.replaceChildren();
+      tip.append('div').attr('class', 'ca-tip-h').text(`λ = ${d3.format('.2f')(l)}`);
+      tip.append('div').text(`Gold curve: ${CA.f3(CA.gold(l))}`);
+      const lr = L.data.reduce((a, b) => Math.abs(b.lambda - l) < Math.abs(a.lambda - l) ? b : a);
+      if (l >= 0.25) tip.append('div').text(`Limit: ${CA.f3(lr.limit)}`);
+      byP.slice().reverse().forEach(([p, rows]) => {
+        if (rows[0].lambda > l) return;
+        const i = d3.bisector((r) => r.lambda).left(rows, l); const a = rows[Math.max(0, i - 1)], b = rows[Math.min(rows.length - 1, i)];
+        const v = b.lambda === a.lambda ? a.share : a.share + (b.share - a.share) * (l - a.lambda) / (b.lambda - a.lambda);
+        tip.append('div').attr('class', 'ca-muted').text(`p = ${p}: ${CA.f3(v)}`);
+      });
+      const tw = tip.node().offsetWidth, left = px + 14 + tw > W ? px - 14 - tw : px + 14;
+      tip.style('display', null).style('left', `${left}px`).style('top', `${m.t}px`);
+    })
+    .on('pointerleave', () => { tip.style('display', 'none'); guide.style('display', 'none'); });
+});
+</script>
+
+<script>
+// convergence chart, log-log
+dash.draw('conv', (el) => {
+  const g = dash.data('gaps'), f = dash.data('fits');
+  if (g.status !== 'ok' || f.status !== 'ok') { el.textContent = g.status === 'error' || f.status === 'error' ? 'This chart could not load its data.' : '—'; return; }
+  el.replaceChildren();
+  const W = el.clientWidth, H = Math.max(280, Math.min(400, W * 0.42));
+  const m = { t: 12, r: 16, b: 46, l: 60 };
+  const rows = g.data.slice().sort((a, b) => b.one_minus_p - a.one_minus_p);
+  const floor = f.data.find((r) => r.model === 'gold').max_err;
+  const series = [['max_gap_1_4', 'Worst gap over λ 1–4'], ['gap_1', 'Gap at λ = 1'], ['gap_05', 'Gap at λ = 0.5']];
+  const x = d3.scaleLog([0.4, 0.0001], [m.l, W - m.r]), y = d3.scaleLog([0.0001, 0.6], [H - m.b, m.t]);
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Gap between each share curve and the gold curve against one minus p, on log scales');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).tickValues([0.3, 0.1, 0.03, 0.01, 0.003, 0.001, 0.0003, 0.0001].filter((v, i) => W > 520 || i % 2 === 0)).tickFormat(d3.format('~g')));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).tickValues([0.0001, 0.001, 0.01, 0.1]).tickFormat(d3.format('~g')));
+  svg.append('text').attr('class', 'ca-axlab').attr('x', (m.l + W - m.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text('1 − p  (closer to p = 1 →)');
+  svg.append('text').attr('class', 'ca-axlab').attr('transform', `translate(14,${(H - m.b + m.t) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('|share − gold curve|');
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(floor)).attr('y2', y(floor)).style('stroke', 'var(--cds-chart-reference)').attr('stroke-dasharray', '2 4').attr('stroke-width', 1.5);
+  const tip = d3.select(el).append('div').attr('class', 'ca-tip').style('display', 'none');
+  series.forEach(([k, name], i) => {
+    const pts = rows.map((r) => ({ r, v: Math.max(1e-4, Math.abs(r[k])) }));
+    svg.append('path').attr('d', d3.line().x((d) => x(d.r.one_minus_p)).y((d) => y(d.v))(pts)).attr('fill', 'none').style('stroke', dash.colors[i]).attr('stroke-width', 2);
+    svg.selectAll(null).data(pts).join('circle').attr('cx', (d) => x(d.r.one_minus_p)).attr('cy', (d) => y(d.v)).attr('r', 4).style('fill', dash.colors[i])
+      .on('pointerenter', (ev, d) => {
+        tip.replaceChildren(); tip.append('div').attr('class', 'ca-tip-h').text(`p = ${d.r.p}`);
+        tip.append('div').text(`${name}: ${CA.f4(Math.abs(d.r[k]))}`);
+        const [px, py] = d3.pointer(ev, el); const tw = tip.node().offsetWidth || 160;
+        tip.style('display', null).style('left', `${px + 12 + tw > W ? px - 12 - tw : px + 12}px`).style('top', `${Math.max(0, py - 30)}px`);
+      }).on('pointerleave', () => tip.style('display', 'none'));
+  });
+});
+
+// residual of the limit
+dash.draw('resid', (el) => {
+  const L = dash.data('limit');
+  if (L.status !== 'ok') { el.textContent = L.status === 'error' ? 'This chart could not load its data.' : '—'; return; }
+  el.replaceChildren();
+  const W = el.clientWidth, H = Math.max(260, Math.min(360, W * 0.38));
+  const m = { t: 12, r: 16, b: 46, l: 64 };
+  const ext = d3.extent(L.data, (r) => r.diff); const lo = Math.min(-0.003, ext[0]), hi = Math.max(0.003, Math.min(0.01, ext[1]));
+  const x = d3.scaleLinear([0, 6], [m.l, W - m.r]), y = d3.scaleLinear([lo, hi], [H - m.b, m.t]).nice();
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H)
+    .attr('role', 'img').attr('aria-label', 'Extrapolated limit minus the gold curve, against lambda');
+  svg.append('rect').attr('x', x(0)).attr('y', m.t).attr('width', x(0.25) - x(0)).attr('height', H - m.t - m.b).style('fill', 'var(--cds-chart-muted)').attr('opacity', 0.35);
+  svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(0)).attr('y2', y(0)).style('stroke', 'var(--cds-chart-reference)');
+  svg.append('g').attr('transform', `translate(0,${H - m.b})`).call(d3.axisBottom(x).ticks(6));
+  svg.append('g').attr('transform', `translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat((v) => CA.signed(v)));
+  svg.append('text').attr('class', 'ca-axlab').attr('x', (m.l + W - m.r) / 2).attr('y', H - 8).attr('text-anchor', 'middle').text('λ');
+  svg.append('text').attr('class', 'ca-axlab').attr('transform', `translate(14,${(H - m.b + m.t) / 2}) rotate(-90)`).attr('text-anchor', 'middle').text('Limit − gold curve');
+  const pts = L.data.filter((r) => r.diff <= hi);
+  svg.append('path').attr('d', d3.line().x((d) => x(d.lambda)).y((d) => y(d.diff))(pts)).attr('fill', 'none').style('stroke', dash.colors[0]).attr('stroke-width', 2.5);
+  const tip = d3.select(el).append('div').attr('class', 'ca-tip').style('display', 'none');
+  svg.append('rect').attr('x', m.l).attr('y', m.t).attr('width', W - m.l - m.r).attr('height', H - m.t - m.b).attr('fill', 'transparent')
+    .on('pointermove', (ev) => {
+      const [px] = d3.pointer(ev); const l = x.invert(px);
+      const r = L.data.reduce((a, b) => Math.abs(b.lambda - l) < Math.abs(a.lambda - l) ? b : a);
+      tip.replaceChildren(); tip.append('div').attr('class', 'ca-tip-h').text(`λ = ${r.lambda}`);
+      tip.append('div').text(`Limit ${CA.f4(r.limit)}, gold ${CA.f4(r.gold)}`);
+      tip.append('div').text(`Difference ${CA.signed(r.diff)}`);
+      const tw = tip.node().offsetWidth || 160;
+      tip.style('display', null).style('left', `${px + 12 + tw > W ? px - 12 - tw : px + 12}px`).style('top', `${m.t}px`);
+    }).on('pointerleave', () => tip.style('display', 'none'));
+});
+</script>
+
+<script>
+// tables
+dash.draw('gap-rows', (tb) => {
+  const g = dash.data('gaps'); tb.replaceChildren();
+  if (g.status !== 'ok') { if (g.status === 'error') { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 6; td.textContent = 'This table could not load its data.'; } return; }
+  g.data.slice().sort((a, b) => a.p - b.p).forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = String(r.p);
+    tr.insertCell().textContent = String(r.p);
+    ['gap_05', 'gap_1', 'gap_2', 'gap_4', 'max_gap_1_4'].forEach((k) => { tr.insertCell().textContent = k === 'max_gap_1_4' ? CA.f4(r[k]) : CA.signed(r[k]); });
+  });
+});
+dash.draw('fit-rows', (tb) => {
+  const f = dash.data('fits'); tb.replaceChildren();
+  if (f.status !== 'ok') return;
+  f.data.forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = r.model;
+    tr.insertCell().textContent = r.formula;
+    tr.insertCell().textContent = CA.f4(r.b);
+    tr.insertCell().textContent = r.c === 0 ? '—' : d3.format('.5f')(r.c);
+    tr.insertCell().textContent = CA.f4(r.max_err);
+  });
+});
+dash.draw('rule-rows', (tb) => {
+  const L = dash.data('limit'); tb.replaceChildren();
+  if (L.status !== 'ok') return;
+  const want = [0.25, 0.5, 1, 1.5, 2, 3, 4, 5];
+  L.data.filter((r) => want.some((w) => Math.abs(r.lambda - w) < 1e-9)).forEach((r) => {
+    const tr = tb.insertRow(); tr.dataset.key = String(r.lambda);
+    tr.insertCell().textContent = String(r.lambda);
+    tr.insertCell().textContent = CA.f4(r.limit);
+    tr.insertCell().textContent = CA.f4(r.gold);
+    tr.insertCell().textContent = CA.signed(r.diff);
+    tr.insertCell().textContent = d3.format('.2f')(r.slope_a);
+  });
+});
+</script>

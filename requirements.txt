@@ -1,0 +1,7 @@
+numpy>=1.26
+scipy>=1.11
+# poster only
+python-pptx>=1.0
+pillow>=10
+fonttools>=4
+lxml>=5

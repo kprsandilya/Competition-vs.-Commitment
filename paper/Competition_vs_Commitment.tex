@@ -1,0 +1,523 @@
+\documentclass[11pt]{article}
+
+% ------------------------------------------------------------------
+% Packages (matches the layout of the October 2026 progress report)
+% ------------------------------------------------------------------
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{parskip}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{xcolor}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\setlist{itemsep=2pt,topsep=2pt}
+
+% Theorem environments
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\newtheorem{conjecture}{Conjecture}
+
+% Notation
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\share}{\mathrm{share}}
+
+% Chart colours: one hue in shades
+\definecolor{accent}{RGB}{38,110,200}
+\pgfplotsset{
+  sharestyle/.style={
+    width=0.70\linewidth, height=4.2cm,
+    ymin=0, ymax=1.05,
+    ytick={0,0.25,0.5,0.75,1},
+    yticklabels={0\%,25\%,50\%,75\%,100\%},
+    ymajorgrids, grid style={gray!20},
+    axis lines=left,
+    tick label style={font=\small},
+    label style={font=\small},
+    legend style={font=\small,draw=none,fill=none},
+    legend cell align=left,
+    every axis plot/.append style={line width=1.1pt, mark=none},
+  }
+}
+
+\title{\textbf{Can Competition Replace Commitment?}\\[4pt]
+\large Selling Depreciating Goods to Strategic Bidders}
+\author{Sandilya Kambhampati and Robert Zhou\\
+Computer Science Department, Purdue University}
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper studies revenue maximization when a seller can serve one bidder per time step, bidders have private valuations, and the value of the item depreciates by a factor $p$ at each time step. The main question is whether competition among bidders can replace the seller's ability to commit to future prices. The work is organized as four steps of increasing realism, and this paper completes the first two. We first revisit the full-information problem from our progress report. Without depreciation, the heap-based greedy algorithm is shown to be optimal, and with depreciation the exponential dynamic program is replaced by a polynomial-time bipartite matching algorithm. Running the same matching on virtual values gives the optimal mechanism when the seller can commit. We then study a seller who cannot commit and chooses each time step's selling rule separately. With one bidder, depreciation is equivalent to discounting, and over a long horizon the seller keeps only $2\sqrt{1-p}/(1+\sqrt{1-p})$ of its commitment revenue (48\% at $p=0.9$). With many bidders, a scale-invariance property reduces the problem to a small dynamic program. The results show that the share of commitment revenue kept depends mainly on the number of bidders per effective time step, $\lambda=n(1-p)$, and numerically it appears to converge to approximately $1-e^{-2\lambda/3}$ as $p\to1$. Bidder departures are left to the remaining two steps.
+\end{abstract}
+
+\textbf{Keywords:} limited commitment, Coase conjecture, sequential auctions, depreciating valuations, scheduling with deadlines.
+
+\textbf{Status:} Steps 1--2 of the research plan completed; Steps 3--4 in progress
+
+\textbf{Last Updated:} December 3, 2026
+
+% ==================================================================
+\section{Introduction}
+% ==================================================================
+
+Many goods lose value over time while they wait to be sold. Perishable goods spoil, tickets and reservations expire, and compute time that is not used at a given time step cannot be saved for later. In these settings a seller can usually serve only a limited number of bidders at each time step, bidders value the good differently, and some bidders can only remain in the market for a limited period of time.
+
+This project began as an allocation problem. In our progress report \citep{kz2026}, we considered a seller who serves one bidder per time step, where bidder $i$ has a valuation $v_i$ and a departure time $d_i$, and serving bidder $i$ at time step $t$ yields $v_ip^{t-1}$. Two versions were studied: a baseline with fixed valuations, for which a heap-based greedy algorithm was proposed, and an extension with depreciating valuations, for which a dynamic program over subsets of bidders was proposed. Both versions assumed that the seller knows every valuation and departure time. Section~\ref{sec:fullinfo} revisits that work, proves the greedy algorithm optimal, and replaces the dynamic program with a polynomial-time algorithm.
+
+When valuations are private, the problem changes. A seller that can commit in advance to its whole selling plan can obtain the revenue of Myerson's optimal mechanism \citep{myerson1981}. A seller that cannot commit faces the problem first described by \citet{coase1972}: once high-value bidders have bought, the seller wants to lower its price to reach the remaining bidders, bidders anticipate this and wait, and revenue is lost. \citet{dps2015} study this issue for a seller who sells repeatedly to one bidder with a fixed valuation, where the bidder's strategic problem is to hide its valuation. In our model, each bidder buys once and leaves, so the bidder's strategic problem is instead \emph{when} to buy.
+
+\subsection{Research Question}
+
+Following feedback on the progress report, the research question was refined to the following: \emph{Can competition among bidders replace the seller's ability to commit to future prices when items depreciate and bidders can leave the market?}
+
+The question is approached in four steps of increasing realism: (1) one bidder, with posted prices and depreciation; (2) many bidders and one item per time step, with all bidders present until the end; (3) departure times that are publicly known; and (4) departure times that are uncertain or privately known. In each step, revenue without commitment is compared with revenue under commitment. This paper completes Steps~1 and~2, together with the two benchmarks they rely on. Section~\ref{sec:concl} discusses what these results imply for the research question and how Steps~3 and~4 will be carried out.
+
+\subsection{Summary of Results and Contributions}
+
+Step~1 turns out to be the finite-horizon durable-goods monopoly, in which the seller's share of commitment revenue goes to zero as $p\to1$. In Step~2, competition helps the seller only through scarcity. The seller can effectively sell about $1/(1-p)$ items, and the share it keeps depends mainly on $\lambda=n(1-p)$, the number of bidders per effective time step. The main contributions are:
+\begin{itemize}
+\item A proof that the heap-based greedy algorithm is optimal without depreciation, and an $O(n^3)$ matching algorithm with depreciation that replaces the $2^n$-state dynamic program. Applied to virtual values, the same algorithm gives the optimal mechanism under commitment.
+\item A closed-form long-horizon result for the one-bidder case with depreciation.
+\item A scale-invariant dynamic program for the many-bidder case, checked against independent derivations, simulation and an explicitly constructed equilibrium.
+\item Numerical evidence that the revenue lost without commitment is determined by bidders per effective time step, with an empirical fit of $1-e^{-2\lambda/3}$ for the limiting share.
+\end{itemize}
+
+% ==================================================================
+\section{Related Work}\label{sec:lit}
+% ==================================================================
+
+\textbf{Durable-goods monopoly and the Coase conjecture.} \citet{coase1972} argued that a monopolist selling a durable good to patient buyers cannot keep prices high, because it competes with its own future price cuts. \citet{gsw1986} formalized this argument and showed that, as the time between offers shrinks, the first price approaches the lowest valuation. \citet{sobel1983} study a finite-horizon bargaining game in which a seller makes repeated offers to a buyer with private information, with and without commitment. Step~1 of this paper is that game with uniform valuations, and Lemma~\ref{lem:discount} shows why their framework applies.
+
+\textbf{Repeated sales to one buyer.} \citet{dps2015} study the ``fishmonger's problem,'' in which a seller sells a fresh item every day to one buyer whose valuation is fixed but private, and the seller cannot commit to future prices. In our model each bidder has unit demand and leaves after buying, so the strategic behavior comes from waiting rather than from hiding information.
+
+\textbf{Sequential auctions.} \citet{weber1981} studies $k$ identical items sold one at a time to unit-demand bidders with independent private values. In the symmetric equilibrium of sequential second-price auctions, each bidder bids the price it expects to pay if it waits, expected prices form a martingale, and revenue is the same as selling all items at once. Step~2 adds depreciation and a seller who chooses each round's reserve price without commitment.
+
+\textbf{Auctions with limited commitment.} \citet{mcafee1997} study repeated auctions for one object when the seller cannot commit to future reserve prices, and find that revenue approaches that of an auction with no reserve as time steps become shorter. \citet{liu2019} characterize revenue-maximizing auction sequences without commitment for one object, and show that with three or more bidders it is optimal in the limit to sell immediately through an efficient auction. Our setting has many items, one per time step, so the market thins out as bidders are served. This thinning is the source of the scarcity result in Section~\ref{sec:step2}.
+
+\textbf{Capacity, deadlines and a finite number of buyers.} Several papers show that limits on the seller can restore its market power. \citet{mcafee2008} show that a small cost of capacity lets the seller commit through its choice of capacity, \citet{horner2011} study a seller with fixed inventory and a deadline who cannot commit to prices, and \citet{bagnoli1989} show that the Coase conjecture can fail with finitely many buyers. The one-item-per-time-step limit in our model is a constraint of this kind. \citet{whitmeyer2026} shows that selling many goods to a single buyer can offset a lack of commitment, and our results can be seen as a many-bidder counterpart.
+
+\textbf{Optimal mechanisms with arrivals and deadlines.} With commitment, \citet{myerson1981} characterizes optimal auctions through virtual values, and \citet{bulow1996} show that adding one bidder is worth more than designing the optimal mechanism. \citet{board2016} and \citet{dilme2019} study selling to buyers who arrive over time, with and without commitment, and \citet{pai2013} and \citet{mierendorff2016} study optimal mechanisms when buyers have private deadlines. In computer science, \citet{hkp2004} design online auctions with limited supply in which bidders report arrival and departure times strategically. These papers provide the benchmarks and methods for Steps~3 and~4.
+
+% ==================================================================
+\section{Model}\label{sec:model}
+% ==================================================================
+
+\subsection{Setup}
+Time is discrete, $t=1,\dots,T$. The seller has one item available at each time step, and items that are not sold at that time step are lost. There are $n$ bidders. Bidder $i$ has unit demand, a valuation $v_i$, and a departure time $d_i$, which is the last time step at which it can be served. An item bought at time step $t$ is worth $p^{t-1}v_i$ to bidder $i$, where $p\in(0,1]$ is the depreciation parameter, and a bidder who pays $q_t$ receives utility $p^{t-1}v_i-q_t$. The seller maximizes total revenue. Valuations are drawn independently from a distribution $F$ with density $f$, and for the numerical results $F$ is uniform on $[0,1]$. Departure times are used in the benchmarks of Sections~\ref{sec:fullinfo} and~\ref{sec:commit}. In Sections~\ref{sec:step1} and~\ref{sec:step2}, every bidder remains until time step $T$.
+
+\subsection{Selling Rules and Information}
+At each time step, the seller chooses a selling rule for that time step only. With one bidder the rule is a posted price. With several bidders the rule is a descending-clock auction: a clock falls from the top of the range of valuations, the seller attaches a price to each clock position, and the first bidder to stop the clock wins and pays the price at that position. The seller \textbf{cannot commit} to future selling rules, so it chooses each one to maximize its remaining revenue given what it has learned. When a sale occurs, the seller observes the winner's acceptance point, and therefore its valuation, but only learns that the other bidders' valuations are lower. The solution concept is perfect Bayesian equilibrium. We focus on \emph{skimming} equilibria, in which the remaining bidder with the highest valuation buys at each time step if its valuation is above a cutoff.
+
+\subsection{Benchmarks}
+Three revenue levels are compared. Under \emph{full information}, the seller knows all valuations (Section~\ref{sec:fullinfo}). Under \emph{commitment}, valuations are private but the seller commits to a complete mechanism in advance (Section~\ref{sec:commit}). Under \emph{no commitment}, the seller chooses each time step's rule as described above (Sections~\ref{sec:step1} and~\ref{sec:step2}). The main measure is the \textbf{share of commitment revenue}, defined as no-commitment revenue divided by commitment revenue. A share of 1 means that the inability to commit costs the seller nothing.
+
+\subsection{Depreciation as Discounting}
+
+\begin{lemma}\label{lem:discount}
+The game with depreciation parameter $p$ is equivalent to the same game without depreciation in which the bidders and the seller both discount future payoffs by $p$.
+\end{lemma}
+\begin{proof}
+Define normalized prices $\tilde q_t=q_t/p^{t-1}$. A bidder who buys at time step $t$ receives $p^{t-1}(v_i-\tilde q_t)$, and the seller's revenue is $\sum_t p^{t-1}\tilde q_t$. These are the payoffs of a game with prices $\tilde q_t$ and common discount factor $p$, and strategies correspond one to one between the two games.
+\end{proof}
+
+Lemma~\ref{lem:discount} connects the model to the durable-goods literature. It also explains why slow depreciation ($p$ close to 1) is the difficult case for the seller, since bidders are then patient.
+
+% ==================================================================
+\section{Full-Information Benchmark}\label{sec:fullinfo}
+% ==================================================================
+
+In this section the seller knows every $v_i$ and $d_i$ and chooses a \emph{schedule}, which assigns at most one bidder to each time step $t\le d_i$ and serves each bidder at most once. These are the two versions of the problem from our progress report \citep{kz2026}.
+
+\subsection{Version 1: Fixed Valuations ($p=1$)}
+
+Without depreciation, only the set of served bidders matters. A set $S$ is \emph{feasible} if it can be scheduled before its departure times. By Hall's theorem, this holds exactly when $|\{i\in S: d_i\le t\}|\le t$ for every $t$, and serving $S$ in order of earliest departure time then meets every deadline.
+
+\begin{algorithm}[ht]
+\caption{Deadline-ordered greedy with a min-heap (Version 1)}\label{alg:greedy}
+\begin{algorithmic}[1]
+\State Sort bidders so that $d_1\le d_2\le\dots\le d_n$; let $H\gets\emptyset$ (a min-heap keyed by valuation)
+\For{$i=1,\dots,n$}
+  \State insert $v_i$ into $H$
+  \If{$|H|>d_i$} remove the minimum element of $H$ \EndIf
+\EndFor
+\State \Return $H$, served in order of earliest departure time
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}\label{prop:greedy}
+Algorithm~\ref{alg:greedy} returns a maximum-value feasible set in $O(n\log n)$ time.
+\end{proposition}
+\begin{proof}
+The feasible sets form a matroid, the scheduling matroid of unit jobs with deadlines \citep[Section~16.5]{clrs2009}. We show by induction on $k$ that after the first $k$ bidders in deadline order are processed, the heap $H_k$ is a maximum-value feasible subset of those bidders. Two standard matroid facts are used. First, a maximum-weight independent subset of $E\cup\{e\}$ can be found inside $B\cup\{e\}$, where $B$ is a maximum-weight independent subset of $E$. Second, if $B\cup\{e\}$ contains exactly one circuit, removing the lightest element of that circuit gives a maximum-weight independent subset. If $H_{k-1}\cup\{k\}$ is feasible, the algorithm keeps it. Otherwise $H_{k-1}$ contains exactly $d_k$ bidders, all with departure times at most $d_k$, so $H_{k-1}\cup\{k\}$ contains $d_k+1$ such bidders. Removing any one of them restores the constraint at $d_k$, and the earlier constraints already held, so the whole set is the unique circuit. The algorithm removes its lightest element. Each step takes $O(\log n)$ time.
+\end{proof}
+
+The progress report proved the same result by induction on deadlines. The matroid argument is shorter and shows that the problem is a known scheduling problem.
+
+\subsection{Version 2: Depreciating Valuations ($p<1$)}
+
+With depreciation, serving bidder $i$ at time step $t$ yields $v_ip^{t-1}$, so the order of service also matters. The progress report proposed a dynamic program over the time step $t$ and the set $S$ of bidders still unserved:
+\begin{equation}\label{eq:subsetdp}
+DP[t,S]=\max\Big\{DP[t-1,S],\ \max_{i\notin S,\ t\le d_i}\big(DP[t-1,S\cup\{i\}]+v_i\,p^{t-1}\big)\Big\},
+\end{equation}
+with $DP[0,N]=0$ and $DP[0,S]=-\infty$ otherwise. The recurrence is correct, but it has $D\cdot 2^n$ states, where $D=\max_i d_i$.
+
+Depreciation also changes which bidders should be served. Suppose bidder $A$ has $v=10$ and $d=2$, bidder $B$ has $v=1$ and $d=1$, and $p=0.1$. Algorithm~\ref{alg:greedy} serves both bidders, $B$ first, for a total of $1+10\cdot0.1=2$, while serving only $A$ at the first time step yields 10.
+
+\begin{proposition}\label{prop:matching}
+With depreciation, an optimal schedule is a maximum-weight matching in the bipartite graph whose left vertices are bidders and whose right vertices are time steps $t=1,\dots,\min(D,n)$, with an edge of weight $v_ip^{t-1}$ between bidder $i$ and time step $t$ whenever $t\le d_i$. The Hungarian algorithm \citep{kuhn1955,munkres1957} finds this matching in $O(n^3)$ time.
+\end{proposition}
+\begin{proof}
+Schedules and matchings correspond one to one and have equal value. Only the first $n$ time steps are needed, because moving a served bidder to an earlier unused time step keeps it within its deadline and does not lower its weight, since $p^{t-1}$ decreases in $t$.
+\end{proof}
+
+\textbf{Verification.} On 2{,}000 random instances (up to 6 bidders, departure times up to 4, $p\in\{0.3,0.6,0.9,1\}$), Algorithm~\ref{alg:greedy} (for $p=1$), the dynamic program~\eqref{eq:subsetdp} and the matching algorithm all agreed with exhaustive search. With 16 bidders, the matching algorithm took under a millisecond, while the dynamic program took 13 seconds. These algorithms give the full-information revenue, since a seller who knows all valuations charges each served bidder its valuation. They are also used for the commitment benchmark below.
+
+% ==================================================================
+\section{Commitment Benchmark}\label{sec:commit}
+% ==================================================================
+
+When valuations are private but the seller can commit to a complete mechanism, Myerson's analysis applies \citep{myerson1981}. Let $\varphi(v)=v-(1-F(v))/f(v)$ denote the virtual value, which for the uniform distribution is $\varphi(v)=2v-1$. Let $x_{it}$ be the probability that bidder $i$ is served at time step $t$. For any incentive-compatible mechanism in which the lowest type receives zero utility,
+\begin{equation}\label{eq:revequiv}
+\text{Revenue}=\E\Big[\sum_{i=1}^{n}\sum_{t=1}^{T}p^{t-1}\,\varphi(v_i)\,x_{it}(v)\Big].
+\end{equation}
+This holds because each bidder's payoff is still linear in its valuation, with the discounted allocation $\sum_t p^{t-1}x_{it}$ in place of the probability of winning.
+
+\begin{proposition}\label{prop:commit}
+Suppose $F$ is regular ($\varphi$ increasing) and departure times are public. An optimal mechanism with commitment runs the matching algorithm of Proposition~\ref{prop:matching} with weights $\max\{\varphi(v_i),0\}\,p^{t-1}$ and charges Myerson payments.
+\end{proposition}
+\begin{proof}[Proof sketch]
+The schedule maximizes~\eqref{eq:revequiv} for every profile of valuations, so it remains to check that bidder $i$'s discounted allocation $p^{t_i-1}$ does not decrease as $v_i$ increases. The optimal matching value is a maximum of functions that are linear in $\varphi(v_i)$, with slopes equal to $i$'s discount weight in each schedule. It is therefore convex in $\varphi(v_i)$, and its slope, which is $i$'s weight in the chosen schedule, is nondecreasing. Since $\varphi$ is increasing, the allocation is monotone in $v_i$.
+\end{proof}
+
+Monotonicity was also checked numerically: raising one bidder's valuation never lowered its discounted allocation in 3{,}000 random instances.
+
+\begin{corollary}\label{cor:allpresent}
+If every bidder remains for all $T$ time steps, the optimal committed mechanism serves, at each time step, the highest remaining bidder whose valuation is at least $1/2$, and earns
+\begin{equation}\label{eq:commitrev}
+C(n,T)=\sum_{t=1}^{\min(n,T)}p^{t-1}\,\E\big[(2X_{(t)}-1)^{+}\big],
+\end{equation}
+where $X_{(t)}$ is the $t$-th highest of $n$ independent uniform valuations. It can be implemented by committing to a reserve price of $1/2$ at every time step. With one bidder, it posts a price of $1/2$ at the first time step and never lowers it, which earns $1/4$ for any horizon.
+\end{corollary}
+
+The gap between the full-information and commitment benchmarks is the cost of private information. The gap between commitment and no commitment, studied in the next two sections, is the cost of not being able to commit.
+
+% ==================================================================
+\section{Step 1: One Bidder}\label{sec:step1}
+% ==================================================================
+
+With one bidder, the seller posts a price $q_t$ at each time step, and a bidder with valuation $v$ buys at the time step that maximizes $p^{t-1}v-q_t$, if that payoff is positive. In a skimming equilibrium, higher valuations buy earlier. The bidders who buy at time step $t$ are those with valuations between the cutoffs $\theta_t$ and $\theta_{t-1}$, where $\theta_0=1>\theta_1>\theta_2>\cdots$.
+
+\subsection{Recurrence}
+Let $w_t=p^{t-1}$, $w_{T+1}=0$, and $x_t=\theta_t/\theta_{t-1}$. Since valuations are uniform, $x_t$ is also the probability that no sale occurs at time step $t$. The cutoff type $\theta_t$ must be indifferent between buying at time steps $t$ and $t+1$, so $w_t\theta_t-q_t=w_{t+1}\theta_t-q_{t+1}$. This gives $q_t=B_t\theta_t$, where
+\begin{equation}
+B_T=w_T,\qquad B_t=(w_t-w_{t+1})+B_{t+1}\,x_{t+1}.
+\end{equation}
+Let $A_t$ be the seller's remaining revenue at the start of time step $t$, per unit of the current upper bound $\theta_{t-1}$. Then
+\begin{equation}\label{eq:step1}
+A_t=\max_{x\in[0,1]}\big\{B_t\,x(1-x)+A_{t+1}\,x^{2}\big\},\qquad x_t=\frac{B_t}{2(B_t-A_{t+1})},\qquad A_{T+1}=0.
+\end{equation}
+The first term is the revenue from a sale at time step $t$, and the second is the revenue from later sales if no sale occurs. Since the seller re-optimizes at each time step given its belief that $v$ is uniform on $[0,\theta_{t-1}]$, this recurrence already accounts for the lack of commitment. Total revenue is $A_1$, and by Corollary~\ref{cor:allpresent} the share of commitment revenue is $4A_1$. For $T=2$ the share is $(2-p)^2/(4-3p)$, which is smallest ($8/9$) at $p=2/3$. Longer horizons are worse for the seller, as shown in Figure~\ref{fig:step1}.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[sharestyle, xmin=0, xmax=1,
+  xlabel={Depreciation parameter $p$ (share of value kept each time step)},
+  ylabel={Share of commitment revenue},
+  legend pos=south west]
+\addplot[color=accent!30] coordinates {(0.0,1.000) (0.05,0.988) (0.1,0.976) (0.15,0.964) (0.2,0.953) (0.25,0.942) (0.3,0.932) (0.35,0.923) (0.4,0.914) (0.45,0.907) (0.5,0.900) (0.55,0.895) (0.6,0.891) (0.65,0.889) (0.7,0.889) (0.75,0.893) (0.8,0.900) (0.85,0.912) (0.9,0.931) (0.95,0.959) (0.99,0.990)};
+\addplot[color=accent!55] coordinates {(0.0,1.000) (0.05,0.987) (0.1,0.974) (0.15,0.959) (0.2,0.944) (0.25,0.928) (0.3,0.911) (0.35,0.893) (0.4,0.874) (0.45,0.854) (0.5,0.834) (0.55,0.812) (0.6,0.790) (0.65,0.769) (0.7,0.750) (0.75,0.736) (0.8,0.729) (0.85,0.737) (0.9,0.770) (0.95,0.849) (0.99,0.962)};
+\addplot[color=accent!75] coordinates {(0.0,1.000) (0.05,0.987) (0.1,0.974) (0.15,0.959) (0.2,0.944) (0.25,0.928) (0.3,0.911) (0.35,0.893) (0.4,0.873) (0.45,0.852) (0.5,0.828) (0.55,0.803) (0.6,0.775) (0.65,0.745) (0.7,0.711) (0.75,0.676) (0.8,0.640) (0.85,0.613) (0.9,0.615) (0.95,0.705) (0.99,0.917)};
+\addplot[color=accent, line width=1.8pt] coordinates {(0.0,1.000) (0.05,0.987) (0.1,0.974) (0.15,0.959) (0.2,0.944) (0.25,0.928) (0.3,0.911) (0.35,0.893) (0.4,0.873) (0.45,0.852) (0.5,0.828) (0.55,0.803) (0.6,0.775) (0.65,0.743) (0.7,0.708) (0.75,0.667) (0.8,0.618) (0.85,0.558) (0.9,0.481) (0.95,0.365) (0.99,0.182)};
+\addplot[gray, dashed, line width=0.6pt, forget plot] coordinates {(0,1) (1,1)};
+\legend{$T=2$, $T=5$, $T=10$, Unlimited}
+\node[anchor=north east, font=\small] at (axis cs:0.88,0.47) {$p=0.9$: 48\%};
+\addplot[only marks, mark=*, mark size=2pt, color=accent, forget plot] coordinates {(0.9,0.481)};
+\end{axis}
+\end{tikzpicture}
+\caption{Share of commitment revenue kept without commitment with one bidder, by horizon. Finite horizons use the recurrence~\eqref{eq:step1}; the unlimited horizon uses Proposition~\ref{prop:limit}.}\label{fig:step1}
+\end{figure}
+
+\begin{proposition}\label{prop:limit}
+As $T\to\infty$, the cutoffs fall geometrically and the share converges:
+\[
+\frac{\theta_{t+1}}{\theta_t}\to\frac{1}{1+\sqrt{1-p}},\qquad \share_\infty(p)=\frac{2\sqrt{1-p}}{1+\sqrt{1-p}}.
+\]
+\end{proposition}
+\begin{proof}
+With geometric weights the problem is self-similar, since the problem at time step $t$ is the problem at the first time step scaled by $w_t$. Writing $b=B_t/w_t$ and $a=A_t/w_t$ at the stationary point, the recurrence becomes $b=(1-p)+pbx$, $a=bx(1-x)+pax^2$ and $x=b/(2(b-pa))$. Eliminating $a$ and $b$ gives $px^2-2x+1=0$, so $x=(1-s)/p=1/(1+s)$ with $s=\sqrt{1-p}$. Substituting back gives $4a=2s/(1+s)$. The finite-horizon shares were also checked numerically to converge to this value (at $T=2{,}000$).
+\end{proof}
+
+There are two main observations. First, the share goes to zero as $p\to1$. This is the Coase conjecture in our setting \citep{gsw1986}: a patient bidder waits for price cuts that the seller cannot commit to avoid. Second, slow depreciation is only harmful over long horizons, since with few time steps the last time step acts as a deadline. Table~\ref{tab:worst} shows that the worst case becomes worse and moves toward $p=1$ as $T$ grows. Fast depreciation protects the seller: at $p=0.5$ the share never falls below $2\sqrt2-2\approx0.828$.
+
+\begin{table}[ht]
+\centering\small
+\caption{Worst-case share of commitment revenue with one bidder.}\label{tab:worst}
+\begin{tabular}{lccccc}
+\toprule
+Horizon $T$ & 2 & 3 & 5 & 10 & Unlimited\\
+\midrule
+Worst share & 0.889 & 0.819 & 0.729 & 0.608 & $\to 0$\\
+At depreciation $p$ & 0.67 & 0.73 & 0.80 & 0.88 & $\to 1$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================================================================
+\section{Step 2: Many Bidders, One Item per Time Step}\label{sec:step2}
+% ==================================================================
+
+This section considers $n$ bidders who all remain until time step $T$, with one item per time step. This is the setting of \citet{weber1981}, with depreciation added and a seller who chooses each time step's selling rule without commitment.
+
+\subsection{Scale Invariance and the Dynamic Program}
+
+\begin{lemma}\label{lem:scale}
+In a skimming equilibrium in which a sale reveals the winner's valuation, the remaining bidders' valuations at the start of each time step are independent and uniform on $[0,u]$, where $u$ is the previous cutoff if no sale occurred and the winner's valuation if a sale occurred.
+\end{lemma}
+\begin{proof}
+If no sale occurred, every remaining valuation is below the cutoff. If a sale occurred, every remaining valuation is below the winner's. The losing bidders reveal nothing else, so their valuations remain independent draws conditioned to lie below $u$.
+\end{proof}
+
+Since the uniform distribution keeps its shape when rescaled, every revenue and cutoff in a state with upper bound $u$ equals $u$ times its value when $u=1$. The state therefore reduces to $(m,\tau)$, the number of bidders and time steps remaining. Let $R(m,\tau)$ be the equilibrium revenue and $Q(m,\tau)$ the expected discounted number of sales, both for $u=1$. In state $(m,\tau)$ the seller chooses a cutoff $c\in[0,1]$ as a fraction of the upper bound, and the highest remaining bidder buys if its valuation is at least $c$.
+
+\begin{proposition}\label{prop:dp}
+With $R$ and $Q$ equal to zero when $m=0$ or $\tau=0$,
+\begin{align*}
+R(m,\tau)&=\max_{c\in[0,1]}\Big\{A(1-c^{m+1})-B(1-c^{m})\\&\qquad\qquad+p\big[R(m,\tau-1)+Q(m,\tau-1)\big]c^{m+1}-pQ(m,\tau-1)\,c^{m}\Big\},\\
+A&=\tfrac{m}{m+1}\big(2+pR(m-1,\tau-1)+pQ(m-1,\tau-1)\big),\qquad B=1+pQ(m-1,\tau-1),\\
+Q(m,\tau)&=(1-c_*^{m})\big(1+pQ(m-1,\tau-1)\big)+c_*^{m}\,p\,Q(m,\tau-1),
+\end{align*}
+where $c_*$ is the maximizing cutoff.
+\end{proposition}
+\begin{proof}[Derivation]
+Applying~\eqref{eq:revequiv} inside the subgame that starts at $(m,\tau)$, revenue equals the expected discounted virtual value served, where relative to the upper bound 1 the virtual value is $2v-1$. In a later subgame with upper bound $u$, the seller's own revenue uses the virtual value $2v-u$. The identity $2v-1=(2v-u)-(1-u)$ converts between the two, which is why $Q$ appears. The highest of $m$ valuations has density $my^{m-1}$. If it is above $c$, the seller sells, earns virtual value $2y-1$, and moves to $(m-1,\tau-1)$ with upper bound $y$. Otherwise it moves to $(m,\tau-1)$ with upper bound $c$. Integrating over these two cases gives the polynomial in braces. Its first-order condition gives $c_*$ in closed form, which is compared with a grid search to make sure it is the global maximum.
+\end{proof}
+
+The $Q$ term reflects the main effect of not being able to commit: every sale the seller will make later lowers what it can charge today, because bidders anticipate it and wait. With one bidder, Proposition~\ref{prop:dp} gives exactly the recurrence~\eqref{eq:step1}, which is an independent check since the two were derived differently. It was also checked against Monte Carlo simulation of the resulting allocation (200{,}000 runs, agreement within sampling error). All computations were done in Python with NumPy and SciPy, using horizons long enough that $p^T$ is negligible.
+
+\textbf{Implementation.} Revenue equivalence fixes revenue, but a selling rule must produce the allocation. For $n=T=2$ we built the equilibrium explicitly: the bidder with valuation $v\ge c$ stops the clock at $v$ and pays $b(v)=(1-p/2)\,v/2+(1/2-p/8)\,c^2/v$, where the constant makes the cutoff type indifferent between buying now and waiting. This price falls until $c\sqrt{(4-p)/(4-2p)}$ and then rises slightly before $c$ (at $p=0.9$, from 0.460 to 0.467). So a first-price auction with one reserve price fails, but the clock works, since its winner is set by the clock position, not the price. No type gains by stopping the clock earlier, later or never, the cutoff and revenue equal those of Proposition~\ref{prop:dp} exactly, and only the winner's valuation is revealed, as Lemma~\ref{lem:scale} requires.
+
+\subsection{Results}
+
+Because the $t$-th sale is weighted by $p^{t-1}$, and $1+p+p^2+\cdots=1/(1-p)$, the seller can effectively sell about $1/(1-p)$ items: 5 when $p=0.8$, 10 when $p=0.9$ and 20 when $p=0.95$. Figure~\ref{fig:step2} plots the share of commitment revenue against $n(1-p)$, the number of bidders per effective time step. The curves nearly coincide once $n(1-p)\ge3$, while below that, slower depreciation lowers the share somewhat. With one bidder per effective time step the seller keeps 58--72\%, and with four it keeps 93--95\%.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}
+\begin{axis}[sharestyle, xmin=0, xmax=6.2,
+  xlabel={Bidders per effective time step, $n(1-p)$},
+  ylabel={Share of commitment revenue},
+  legend pos=south east]
+\addplot[color=accent!35] coordinates {(0.2,0.618) (0.6,0.67) (0.8,0.695) (1.0,0.72) (1.2,0.743) (1.6,0.787) (2.0,0.826) (2.6,0.875) (3.0,0.901) (3.6,0.931) (4.0,0.946) (5.0,0.972) (6.0,0.985)};
+\addplot[color=accent!65] coordinates {(0.1,0.481) (0.3,0.516) (0.5,0.551) (0.8,0.604) (1.0,0.638) (1.3,0.687) (1.5,0.717) (2.0,0.785) (2.5,0.84) (3.0,0.883) (3.5,0.914) (4.0,0.938) (5.0,0.967) (6.0,0.983)};
+\addplot[color=accent, line width=1.8pt] coordinates {(0.1,0.376) (0.25,0.409) (0.5,0.465) (0.75,0.522) (1.0,0.577) (1.25,0.63) (1.5,0.679) (2.0,0.762) (2.5,0.825) (3.0,0.873) (3.5,0.908) (4.0,0.934) (5.0,0.965) (6.0,0.982)};
+\addplot[gray, dashed, line width=0.6pt, forget plot] coordinates {(0,1) (6.2,1)};
+\addplot[gray, densely dotted, line width=0.6pt, forget plot] coordinates {(4,0) (4,1)};
+\node[anchor=east, font=\small] at (axis cs:3.92,0.42) {at 4: 93--95\% kept};
+\legend{$p=0.8$, $p=0.9$, $p=0.95$}
+\end{axis}
+\end{tikzpicture}
+\caption{Share of commitment revenue kept without commitment against bidders per effective time step. Computed with Proposition~\ref{prop:dp} over a 400-step horizon.}\label{fig:step2}
+\end{figure}
+
+
+
+The main observations are:
+\begin{itemize}
+\item \textbf{Scarcity matters more than the number of bidders.} Over a long horizon, 10 bidders leave the seller only 64\% of commitment revenue, but when the same 10 bidders compete for 5 items the seller keeps 97\%. Over a long horizon the market thins out as bidders are served, and the last few bidders face the same problem as in Section~\ref{sec:step1}. When there are many bidders relative to the items that can effectively be sold, most of the revenue is earned before this happens.
+\item \textbf{Competition can sometimes hurt.} With $T=2$ and $p=0.95$, adding a second bidder lowers the share from 0.959 to 0.943, because two bidders competing over two items gives each of them a reason to wait.
+\item \textbf{Reserve prices matter when there are few bidders.} Sequential auctions with no reserve price earn $\sum_t p^{t-1}\E[2X_{(t)}-1]$, which at $p=0.9$ with 5 bidders is 24\% of commitment revenue, compared with 55\% for the no-commitment seller. Without depreciation and with more bidders than items, this reduces to Weber's $k\,\E[X_{(k+1)}]$.
+\item \textbf{Cutoffs decrease slowly.} With 3 bidders and $p=0.95$, each time step's cutoff is about 88--90\% of the current upper bound.
+\end{itemize}
+
+\subsection{Scarcity Conjecture}\label{sec:conj}
+
+Figure~\ref{fig:step2} suggests that, when depreciation is slow, $\lambda=n(1-p)$ is the only parameter that matters. This is stated as a conjecture below and then examined numerically.
+
+\begin{conjecture}[Scarcity law]\label{conj:scarcity}
+Over an unlimited horizon, as $p\to1$ with $\lambda=n(1-p)$ held fixed, the share of commitment revenue kept without commitment converges to a limit $S(\lambda)$ that increases from $0$ to $1$ as $\lambda$ goes from $0$ to $\infty$.
+\end{conjecture}
+
+\textbf{Why $\lambda$ is the natural parameter.} If time is measured in units of the effective horizon, $s=(1-p)t$, the discount $p^t$ becomes approximately $e^{-s}$. A market with $n=\lambda/(1-p)$ bidders serves one bidder every $1-p$ units of $s$, so in rescaled time it has $\lambda$ bidders per unit of effective time for any value of $p$. Two markets with the same $\lambda$ differ only in how finely time is divided into steps, and this difference disappears as $p\to1$. The extremes fit the conjecture: as $\lambda\to0$ the market approaches a single bidder with a very long effective horizon, whose share goes to zero by Proposition~\ref{prop:limit}, and as $\lambda\to\infty$ almost all revenue is earned while competition is strong.
+
+\begin{table}[ht]
+\centering\small
+\caption{Share of commitment revenue kept without commitment over an unlimited horizon, by $\lambda=n(1-p)$. The limit row uses the extrapolation $2S_{0.995}-S_{0.99}$, assuming an error proportional to $1-p$. The entry at $\lambda=0.5$ converges more slowly and is less reliable. Fractional numbers of bidders are interpolated.}\label{tab:lambda}
+\begin{tabular}{lccccc}
+\toprule
+ & $\lambda=0.5$ & $\lambda=1$ & $\lambda=2$ & $\lambda=3$ & $\lambda=4$\\
+\midrule
+$p=0.8$ & 0.657 & 0.720 & 0.826 & 0.901 & 0.946\\
+$p=0.9$ & 0.551 & 0.638 & 0.785 & 0.883 & 0.938\\
+$p=0.95$ & 0.465 & 0.577 & 0.762 & 0.873 & 0.934\\
+$p=0.98$ & 0.382 & 0.528 & 0.746 & 0.867 & 0.931\\
+$p=0.99$ & 0.341 & 0.508 & 0.741 & 0.866 & 0.930\\
+$p=0.995$ & 0.315 & 0.498 & 0.738 & 0.865 & 0.930\\
+\midrule
+Extrapolated limit & 0.289 & 0.487 & 0.736 & 0.864 & 0.929\\
+$1-e^{-2\lambda/3}$ & 0.283 & 0.487 & 0.736 & 0.865 & 0.930\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Numerical evidence.} Table~\ref{tab:lambda} reports the share on a grid of $\lambda$ and $p$, computed with Proposition~\ref{prop:dp}. Two patterns appear.
+\begin{itemize}
+\item \emph{Convergence in $p$.} For each $\lambda$, the share decreases as $p$ increases, but by smaller and smaller amounts. Halving $1-p$ from $0.01$ to $0.005$ changes the share by $0.011$ at $\lambda=1$, $0.003$ at $\lambda=2$ and less than $0.001$ at $\lambda=4$, roughly in proportion to $1-p$. This supports the existence of the limit for $\lambda\ge1$. At $\lambda=0.5$ the convergence is slower, which is expected near the one-bidder case.
+\item \emph{Geometric decay of the loss.} For $\lambda\ge1$, the loss $1-S$ decreases by a nearly constant factor of about $0.52$ for each unit increase in $\lambda$. At $p=0.98$ the successive ratios between $\lambda=1$ and $\lambda=6$ are $0.54$, $0.52$, $0.52$, $0.52$ and $0.53$.
+\end{itemize}
+These patterns suggest that $S(\lambda)\approx1-e^{-b\lambda}$. A least-squares fit to the extrapolated limits for $\lambda=1,\dots,4$ gives $b=0.666$, and $1-e^{-2\lambda/3}$ matches every extrapolated limit within $0.002$. Under this fit, keeping 90\% of commitment revenue requires about 3.5 bidders per effective time step, and keeping 99\% requires about 7.
+
+The exponential form has not yet been derived. A possible approach is to take the continuous-time limit of Proposition~\ref{prop:dp} in the rescaled time $s$, where the state becomes the density of remaining bidders per unit of effective time. Deriving this limit and proving Conjecture~\ref{conj:scarcity} is the main open theoretical question from this paper.
+
+% ==================================================================
+\section{Progress and Next Steps}\label{sec:concl}
+% ==================================================================
+
+\subsection{Progress on the Research Question}
+Steps~1 and~2 give a partial answer to the research question: competition substitutes for commitment only through scarcity. This is supported by four results.
+\begin{enumerate}
+\item \emph{Benchmarks.} The full-information problem is solved by the greedy algorithm without depreciation and by bipartite matching with depreciation, and the same matching on virtual values gives the optimal mechanism under commitment (Sections~\ref{sec:fullinfo} and~\ref{sec:commit}).
+\item \emph{Depreciation as discounting.} With one bidder, the problem is the classic Coase problem, and over a long horizon the seller keeps only $2\sqrt{1-p}/(1+\sqrt{1-p})$ of commitment revenue (Section~\ref{sec:step1}).
+\item \emph{Scarcity rather than the number of bidders.} With many bidders who stay until the end, what matters is $\lambda=n(1-p)$, the number of bidders per effective time step, not $n$ (Section~\ref{sec:step2}).
+\item \emph{An empirical scarcity law.} As depreciation slows, the share appears to converge to a limit close to $1-e^{-2\lambda/3}$, so each additional bidder per effective time step roughly halves the loss (Section~\ref{sec:conj}).
+\end{enumerate}
+
+\subsection{Next Steps}
+So far, bidders do not leave before the end of the horizon, while the original question concerns bidders with departure times. The following steps remain.
+\begin{itemize}
+\item \emph{Step 3: publicly known departure times.} The commitment benchmark is available from Proposition~\ref{prop:commit} with deadlines, but departure times break the symmetry behind Lemma~\ref{lem:scale}. The plan is to extend Proposition~\ref{prop:dp} to a state that records how many bidders remain with each departure time and to solve small markets with the same clock auction. The main question is whether the scarcity law holds when $\lambda$ counts only the bidders still present; our hypothesis is that a bidder about to leave acts like extra scarcity, since it cannot wait for a price cut.
+\item \emph{Step 4: uncertain and private departure times.} With private departure times, types become two-dimensional and Myerson's lemma no longer directly gives the commitment benchmark. This step will build on \citet{pai2013} and \citet{mierendorff2016}. An intermediate case lets each unserved bidder leave with a fixed probability at each time step, independent of its valuation. This keeps the scale invariance, so Proposition~\ref{prop:dp} extends by averaging over the bidders who remain. Arrivals over time \citep{dilme2019} and online mechanism design \citep{hkp2004} are further extensions.
+\item \emph{Theory and robustness.} Prove Conjecture~\ref{conj:scarcity}, possibly through the continuous-time limit, and extend the analysis to general regular distributions, where scale invariance is lost but the state can be discretized.
+\end{itemize}
+
+\textbf{Limitations.} The numerical results assume independent uniform valuations and skimming equilibria in which a sale reveals the winner's valuation, and the scarcity law is currently an empirical observation rather than a proven result. Even so, the results suggest that simple step-by-step pricing is reasonable when demand is large relative to what can be sold before the item loses its value, and that otherwise the seller benefits from tools that act like commitment, such as limited-time offers or short selling windows.
+
+% ==================================================================
+\setlength{\bibsep}{1pt}
+\begin{thebibliography}{99}\footnotesize
+\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
+
+\bibitem[Bagnoli et~al.(1989)]{bagnoli1989}
+M.~Bagnoli, S.~W. Salant, and J.~E. Swierzbinski.
+\newblock Durable-goods monopoly with discrete demand.
+\newblock \emph{Journal of Political Economy}, 97(6):1459--1478, 1989.
+
+\bibitem[Board and Skrzypacz(2016)]{board2016}
+S.~Board and A.~Skrzypacz.
+\newblock Revenue management with forward-looking buyers.
+\newblock \emph{Journal of Political Economy}, 124(4):1046--1087, 2016.
+
+\bibitem[Bulow and Klemperer(1996)]{bulow1996}
+J.~Bulow and P.~Klemperer.
+\newblock Auctions versus negotiations.
+\newblock \emph{American Economic Review}, 86(1):180--194, 1996.
+
+\bibitem[Coase(1972)]{coase1972}
+R.~H. Coase.
+\newblock Durability and monopoly.
+\newblock \emph{Journal of Law and Economics}, 15(1):143--149, 1972.
+
+\bibitem[Cormen et~al.(2009)]{clrs2009}
+T.~H. Cormen, C.~E. Leiserson, R.~L. Rivest, and C.~Stein.
+\newblock \emph{Introduction to Algorithms}.
+\newblock MIT Press, 3rd edition, 2009.
+
+\bibitem[Devanur et~al.(2015)]{dps2015}
+N.~R. Devanur, Y.~Peres, and B.~Sivan.
+\newblock Perfect {B}ayesian equilibria in repeated sales.
+\newblock In \emph{Proceedings of the 26th ACM-SIAM Symposium on Discrete Algorithms (SODA)}, 2015.
+
+\bibitem[Dilm\'e and Li(2019)]{dilme2019}
+F.~Dilm\'e and F.~Li.
+\newblock Revenue management without commitment: dynamic pricing and periodic flash sales.
+\newblock \emph{Review of Economic Studies}, 86(5):1999--2034, 2019.
+
+\bibitem[Gul et~al.(1986)]{gsw1986}
+F.~Gul, H.~Sonnenschein, and R.~Wilson.
+\newblock Foundations of dynamic monopoly and the {C}oase conjecture.
+\newblock \emph{Journal of Economic Theory}, 39(1):155--190, 1986.
+
+\bibitem[Hajiaghayi et~al.(2004)]{hkp2004}
+M.~T. Hajiaghayi, R.~Kleinberg, and D.~C. Parkes.
+\newblock Adaptive limited-supply online auctions.
+\newblock In \emph{Proceedings of the 5th ACM Conference on Electronic Commerce}, 2004.
+
+\bibitem[H\"orner and Samuelson(2011)]{horner2011}
+J.~H\"orner and L.~Samuelson.
+\newblock Managing strategic buyers.
+\newblock \emph{Journal of Political Economy}, 119(3):379--425, 2011.
+
+\bibitem[Kambhampati and Zhou(2026)]{kz2026}
+S.~Kambhampati and R.~Zhou.
+\newblock Depreciating items in a marketplace: research progress report.
+\newblock Computer Science Department, Purdue University, October 2026.
+
+\bibitem[Kuhn(1955)]{kuhn1955}
+H.~W. Kuhn.
+\newblock The {H}ungarian method for the assignment problem.
+\newblock \emph{Naval Research Logistics Quarterly}, 2(1--2):83--97, 1955.
+
+\bibitem[Liu et~al.(2019)]{liu2019}
+Q.~Liu, K.~Mierendorff, X.~Shi, and W.~Zhong.
+\newblock Auctions with limited commitment.
+\newblock \emph{American Economic Review}, 109(3):876--910, 2019.
+
+\bibitem[McAfee and Vincent(1997)]{mcafee1997}
+R.~P. McAfee and D.~Vincent.
+\newblock Sequentially optimal auctions.
+\newblock \emph{Games and Economic Behavior}, 18(2):246--276, 1997.
+
+\bibitem[McAfee and Wiseman(2008)]{mcafee2008}
+R.~P. McAfee and T.~Wiseman.
+\newblock Capacity choice counters the {C}oase conjecture.
+\newblock \emph{Review of Economic Studies}, 75(1):317--331, 2008.
+
+\bibitem[Mierendorff(2016)]{mierendorff2016}
+K.~Mierendorff.
+\newblock Optimal dynamic mechanism design with deadlines.
+\newblock \emph{Journal of Economic Theory}, 161:190--222, 2016.
+
+\bibitem[Munkres(1957)]{munkres1957}
+J.~Munkres.
+\newblock Algorithms for the assignment and transportation problems.
+\newblock \emph{Journal of the Society for Industrial and Applied Mathematics}, 5(1):32--38, 1957.
+
+\bibitem[Myerson(1981)]{myerson1981}
+R.~B. Myerson.
+\newblock Optimal auction design.
+\newblock \emph{Mathematics of Operations Research}, 6(1):58--73, 1981.
+
+\bibitem[Pai and Vohra(2013)]{pai2013}
+M.~M. Pai and R.~Vohra.
+\newblock Optimal dynamic auctions and simple index rules.
+\newblock \emph{Mathematics of Operations Research}, 38(4):682--697, 2013.
+
+\bibitem[Sobel and Takahashi(1983)]{sobel1983}
+J.~Sobel and I.~Takahashi.
+\newblock A multistage model of bargaining.
+\newblock \emph{Review of Economic Studies}, 50(3):411--426, 1983.
+
+\bibitem[Weber(1981)]{weber1981}
+R.~J. Weber.
+\newblock Multiple-object auctions.
+\newblock Discussion Paper 496, Northwestern University, 1981.
+
+\bibitem[Whitmeyer(2026)]{whitmeyer2026}
+M.~Whitmeyer.
+\newblock More goods means more commitment.
+\newblock arXiv:2610.18581, 2026.
+
+\end{thebibliography}
+
+\end{document}
