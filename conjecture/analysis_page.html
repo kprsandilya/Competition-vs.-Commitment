@@ -210,7 +210,7 @@ dash.draw('fig3', (el) => {
     .on('pointermove', (ev) => {
       const [px] = d3.pointer(ev); const l = Math.max(0.05, Math.min(6, x.invert(px)));
       guide.attr('x1', x(l)).attr('x2', x(l)).style('display', null);
-      tip.replaceChildren();
+      tip.selectAll('*').remove();
       tip.append('div').attr('class', 'ca-tip-h').text(`λ = ${d3.format('.2f')(l)}`);
       tip.append('div').text(`Gold curve: ${CA.f3(CA.gold(l))}`);
       const lr = L.data.reduce((a, b) => Math.abs(b.lambda - l) < Math.abs(a.lambda - l) ? b : a);
@@ -253,7 +253,7 @@ dash.draw('conv', (el) => {
     svg.append('path').attr('d', d3.line().x((d) => x(d.r.one_minus_p)).y((d) => y(d.v))(pts)).attr('fill', 'none').style('stroke', dash.colors[i]).attr('stroke-width', 2);
     svg.selectAll(null).data(pts).join('circle').attr('cx', (d) => x(d.r.one_minus_p)).attr('cy', (d) => y(d.v)).attr('r', 4).style('fill', dash.colors[i])
       .on('pointerenter', (ev, d) => {
-        tip.replaceChildren(); tip.append('div').attr('class', 'ca-tip-h').text(`p = ${d.r.p}`);
+        tip.selectAll('*').remove(); tip.append('div').attr('class', 'ca-tip-h').text(`p = ${d.r.p}`);
         tip.append('div').text(`${name}: ${CA.f4(Math.abs(d.r[k]))}`);
         const [px, py] = d3.pointer(ev, el); const tw = tip.node().offsetWidth || 160;
         tip.style('display', null).style('left', `${px + 12 + tw > W ? px - 12 - tw : px + 12}px`).style('top', `${Math.max(0, py - 30)}px`);
@@ -285,7 +285,7 @@ dash.draw('resid', (el) => {
     .on('pointermove', (ev) => {
       const [px] = d3.pointer(ev); const l = x.invert(px);
       const r = L.data.reduce((a, b) => Math.abs(b.lambda - l) < Math.abs(a.lambda - l) ? b : a);
-      tip.replaceChildren(); tip.append('div').attr('class', 'ca-tip-h').text(`λ = ${r.lambda}`);
+      tip.selectAll('*').remove(); tip.append('div').attr('class', 'ca-tip-h').text(`λ = ${r.lambda}`);
       tip.append('div').text(`Limit ${CA.f4(r.limit)}, gold ${CA.f4(r.gold)}`);
       tip.append('div').text(`Difference ${CA.signed(r.diff)}`);
       const tw = tip.node().offsetWidth || 160;

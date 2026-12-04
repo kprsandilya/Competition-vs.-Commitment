@@ -41,11 +41,20 @@ python sweep2.py 0.9997 20 s9997_20.json
 python sweep2.py 0.9998 30 s9998_30.json   # ~5 min; 20/(1-p) steps is too short at this p
 python analyze.py             # limit as p -> 1, comparison with 1 - e^(-2λ/3), refits
 python build_data.py          # data_*.json used by the analysis page
+python make_dashboard.py      # report/scarcity_law.html, the interactive analysis page
+python make_figures.py        # report/fig3_all_p.png and report/convergence.png
 ```
 
 `probe.py` and `probe_ld.py` (extended precision) are the horizon and precision tests behind the notes below.
-`analysis_page.html` is the page that draws `data_*.json`; it runs inside the Claude Data artifact viewer,
-so it is included for reference rather than as a standalone page.
+`analysis_page.html` is the analysis page as published in the Claude Data viewer. `make_dashboard.py` runs the same
+page code outside that viewer: it supplies the three things the viewer provides (the data rows, a way to register
+drawings, and theme colors) with a small shim, embeds the data and d3 (`vendor/`, ISC license), and writes one
+self-contained file, `report/scarcity_law.html`, that opens offline in any browser. Download it and open it locally,
+or serve the `report/` folder with GitHub Pages.
+
+![Figure 3 redrawn with eleven values of p](report/fig3_all_p.png)
+
+![Gap between each p and the gold curve](report/convergence.png)
 
 Findings: the extrapolated limit stays within 0.0013 of `1 − e^(−2λ/3)` for λ from 0.25 to 5.9; the best
 single rate is 0.665; shares decrease toward the limit as `p` rises, at a rate proportional to `1 − p`.
